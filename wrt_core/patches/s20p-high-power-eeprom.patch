@@ -1,0 +1,53 @@
+--- a/drivers/net/wireless/wifi_utility/mt_wifi_eeprom.c
++++ b/drivers/net/wireless/wifi_utility/mt_wifi_eeprom.c
+@@ -1,7 +1,39 @@
+ #include <linux/kernel.h>
++#include <linux/firmware.h>
+ #include <linux/module.h>
+ #include <linux/types.h>
+ #include "mt_wifi_eeprom.h"
++
++/*
++ * Prefer a high-power EEPROM image shipped in /lib/firmware
++ * (CLX S20P with TP XDR6078 EEPROM: 2.4G 25dBm / 5G 24dBm).
++ * Falls back to the factory partition when the file is absent.
++ */
++static int mt_firmware_read_eeprom(loff_t from, size_t len, u_char *buf)
++{
++	void *data = NULL;
++	size_t size = 0;
++	int ret;
++
++	ret = kernel_read_file_from_path(
++		"/lib/firmware/MT7986_iPAiLNA_EEPROM_AX6000.bin", 0,
++		&data, INT_MAX, &size, READING_FIRMWARE);
++	if (ret)
++		return ret;
++
++	if (from < 0 || from >= (loff_t)size) {
++		vfree(data);
++		return -EINVAL;
++	}
++
++	memset(buf, 0, len);
++	memcpy(buf, (u8 *)data + from,
++	       min_t(size_t, len, size - (size_t)from));
++	vfree(data);
++	pr_info("%s: read high-power EEPROM from firmware from=0x%llx len=0x%zx\n",
++		__func__, (unsigned long long)from, len);
++	return 0;
++}
+ 
+ int mt_eeprom_read_wifi(loff_t from, size_t len, u_char *buf)
+ {
+@@ -9,6 +41,10 @@
+ 
+ 	if (!buf && len)
+ 		return -EINVAL;
++
++	ret = mt_firmware_read_eeprom(from, len, buf);
++	if (!ret)
++		return 0;
+ 
+ 	ret = mt_of_read_eeprom_wifi(from, len, buf);
+ 	if (!ret)

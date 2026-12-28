@@ -113,6 +113,22 @@ fix_autocore_quickstart_temperature() {
         < "$BASE_PATH/patches/autocore-quickstart-temperature.patch"
 }
 
+fix_s20p_high_power_eeprom() {
+    # CLX S20P: use TP XDR6078 high-power EEPROM (2.4G 25dBm / 5G 24dBm).
+    # chasey-dev source reads EEPROM from factory only, so also install a
+    # kernel patch making mt_eeprom_read_wifi prefer /lib/firmware file.
+    [[ ${Dev:-} == S20P-WIFI-YES ]] || return 0
+    local fw_dir="$BUILD_DIR/files/lib/firmware"
+    local bin="MT7986_iPAiLNA_EEPROM_AX6000.bin"
+    mkdir -p "$fw_dir"
+    curl -fsSL -o "$fw_dir/$bin" \
+        "https://raw.githubusercontent.com/padavanonly/immortalwrt-mt798x-mtwifi/openwrt-24.10-6.6/package/mtk/drivers/mt_wifi/files/mt7986-default-eeprom/$bin" || return 1
+    echo "38fed45fdf32c682790e1a200101bd0bab34340cfa3952cb0b558942c523a0f2  $fw_dir/$bin" | sha256sum -c - || return 1
+    install -Dm644 "$BASE_PATH/patches/s20p-high-power-eeprom.patch" \
+        "$BUILD_DIR/target/linux/mediatek/patches-6.12/999-zzz-5205-mtk-wifi_utility-prefer-firmware-eeprom.patch"
+    echo "S20P high-power EEPROM injected"
+}
+
 fix_default_set() {
     # 注入默认主题、系统设置和目标平台通用补丁。
     if [ -d "$BUILD_DIR/feeds/luci/collections/" ]; then
@@ -129,6 +145,7 @@ fix_default_set() {
     fi
     install -Dm544 "$BASE_PATH/patches/991_custom_settings" "$BUILD_DIR/package/base-files/files/etc/uci-defaults/991_custom_settings"
     install -Dm544 "$BASE_PATH/patches/992_set-wifi-uci.sh" "$BUILD_DIR/package/base-files/files/etc/uci-defaults/992_set-wifi-uci.sh"
+    fix_s20p_high_power_eeprom || return 1
 
     if [ -f "$BUILD_DIR/package/emortal/autocore/files/tempinfo" ] && [ -f "$BASE_PATH/patches/autocore-tempinfo-hwmon.patch" ]; then
         if grep -q "hwmon driver name" "$BUILD_DIR/package/emortal/autocore/files/tempinfo"; then
