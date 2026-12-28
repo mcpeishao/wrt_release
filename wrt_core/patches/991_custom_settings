@@ -42,3 +42,11 @@ if uci show dropbear | grep -q "DirectInterface"; then
     uci commit dropbear
     /etc/init.d/dropbear restart
 fi
+
+# CLX S20P: LAN 192.168.6.1 to avoid clashing with upstream relay router
+if [ "$(cat /tmp/sysinfo/board_name 2>/dev/null)" = "clx,s20p" ]; then
+    if [ "$(uci -q get network.lan.ipaddr)" = "192.168.1.1" ]; then
+        uci set network.lan.ipaddr='192.168.6.1'
+        uci commit network
+    fi
+fi

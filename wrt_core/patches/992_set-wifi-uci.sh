@@ -140,7 +140,15 @@ link_nn6000_wifi_cfg() {
 	configure_wifi 1 1 HT20 19 'Link_NN6000' '12345678'
 }
 
+clx_s20p_wifi_cfg() {
+	configure_wifi 0 1 HE20 23 'S20P' '12345678'
+	configure_wifi 1 149 HE160 26 'S20P_5G' '12345678'
+}
+
 case "${board_name}" in
+clx,s20p)
+	clx_s20p_wifi_cfg
+	;;
 jdcloud,ax1800-pro | \
 	jdcloud,re-ss-01)
 	jdc_ax1800_pro_wifi_cfg
