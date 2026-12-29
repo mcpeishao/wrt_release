@@ -82,6 +82,10 @@ update_smartdns() {
 
     install -Dm644 "$BASE_PATH/patches/100-smartdns-optimize.patch" "$SMARTDNS_DIR/patches/100-smartdns-optimize.patch"
     sed -i '/define Build\/Compile\/smartdns-ui/,/endef/s/CC=\$(TARGET_CC)/CC="\$(TARGET_CC_NOCACHE)"/' "$SMARTDNS_DIR/Makefile"
+    # Upstream moved rust-package.mk into the core tree include/; the cloned
+    # smartdns Makefile still references the removed feeds path, which breaks
+    # even package/download parsing when smartdns is not selected.
+    sed -i 's|\$(TOPDIR)/feeds/packages/lang/rust/rust-package\.mk|$(INCLUDE_DIR)/rust-package.mk|g; s|\${TOPDIR}/feeds/packages/lang/rust/rust-package\.mk|$(INCLUDE_DIR)/rust-package.mk|g' "$SMARTDNS_DIR/Makefile"
 
     echo "正在更新 luci-app-smartdns..."
     rm -rf "$LUCI_APP_SMARTDNS_DIR"
