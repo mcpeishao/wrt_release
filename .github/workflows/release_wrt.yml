@@ -273,7 +273,7 @@ jobs:
 
           echo "KMOD_ARCHIVE=$archive_name" >> "$GITHUB_ENV"
           echo "Packaged $kmod_count kmod packages into $archive_name"
-      - name: List Firmware Outputs (N1)
+  - name: List Firmware Outputs (N1)
         if: ${{ inputs.model == 'n1_immwrt' }}
       run: |
           ls -lh ./firmware
