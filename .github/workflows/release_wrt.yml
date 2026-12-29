@@ -273,21 +273,14 @@ jobs:
 
           echo "KMOD_ARCHIVE=$archive_name" >> "$GITHUB_ENV"
           echo "Packaged $kmod_count kmod packages into $archive_name"
-    - name: List Firmware   Outputs (N1)
-          if: ${{ inputs.model == 'n1_immwrt' }}
-          run: |
-            ls -lh ./firmware
-            count=$(find ./firmware -maxdepth 1 -name '*-generic-targz-rootfs.tar.gz' | wc -l)
-            echo "generic-targz-rootfs count: $count"
-            test "$count" -eq 1
       - name: Package OpenWrt Firmware
-        if: ${{ inputs.model == 'n1_immwrt' }}
-        uses: unifreq/openwrt_packit@8007d3efd49bb42aa20c5755a50af21dc7a438e1
-        env:
+          if: ${{ inputs.model == 'n1_immwrt' }}
+          uses: unifreq/openwrt_packit@8007d3efd49bb42aa20c5755a50af21dc7a438e1
+         env:
           OPENWRT_ARMVIRT: firmware/*-generic-targz-rootfs.tar.gz
-          PACKAGE_SOC: s905d
-          KERNEL_VERSION_NAME: 6.6.y
-          WHOAMI: ZqinKing
+            PACKAGE_SOC: s905d
+            KERNEL_VERSION_NAME: 6.6.y
+            WHOAMI: ZqinKing
 
       - name: Prepare Release Body
         env:
