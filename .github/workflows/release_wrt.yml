@@ -277,10 +277,10 @@ jobs:
   - name: List Firmware Outputs (N1)
         if: ${{ inputs.model == 'n1_immwrt' }}
       run: |
-      ls -lh ./firmware
-      count=$(find ./firmware -maxdepth 1 -name '*-generic-targz-rootfs.tar.gz' | wc -l)
-      echo "generic-targz-rootfs count: $count"
-          test "$count" -eq 1
+          ls -lh ./firmware
+          count=$(find ./firmware -maxdepth 1 -name '*-generic-targz-rootfs.tar.gz' | wc -l)
+          echo "generic-targz-rootfs count: $count"
+              test "$count" -eq 1
     - name: Package OpenWrt Firmware
     
         if: ${{ inputs.model == 'n1_immwrt' }}
