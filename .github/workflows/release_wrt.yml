@@ -275,7 +275,7 @@ jobs:
           echo "Packaged $kmod_count kmod packages into $archive_name"
   
   - name: List Firmware Outputs (N1)
-          if: ${{ inputs.model == 'n1_immwrt' }}
+            if: ${{ inputs.model == 'n1_immwrt' }}
           run:|
                 ls -lh ./firmware
             count=$(find ./firmware -maxdepth 1 -name '*-generic-targz-rootfs.tar.gz' | wc -l)
