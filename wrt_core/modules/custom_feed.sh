@@ -616,7 +616,9 @@ install_custom_feed() {
         "Openwrt-Passwall/openwrt-passwall|https://github.com/Openwrt-Passwall/openwrt-passwall.git|main|luci-app-passwall"
         "nikkinikki-org/OpenWrt-nikki|https://github.com/nikkinikki-org/OpenWrt-nikki.git|main|nikki luci-app-nikki mihomo-meta"
         "dqsq2e2/luci-app-zTC1Control|https://github.com/dqsq2e2/luci-app-zTC1Control.git|main|luci-app-ztc1control"
+        "kingyond/luci-app-accesscontrol-plus|https://github.com/kingyond/luci-app-accesscontrol-plus.git|main|luci-app-accesscontrol-plus"
     )
+    required_feed_dirs+=(luci-app-accesscontrol-plus luci-app-parentcontrol)
 
     case "${LUCI_STACK:-none}" in
         istore)
@@ -751,6 +753,11 @@ install_custom_feed() {
     fi
 
     if ! sync_repo_root_package_to_feed_dir "https://github.com/adminchenyu/eMMC-Health.git" "main" "$custom_feed_dir" "adminchenyu/eMMC-Health" "luci-app-emmc-health"; then
+        rm -rf "$custom_feed_dir"
+        return 1
+    fi
+
+    if ! sync_repo_root_package_to_feed_dir "https://github.com/sirpdboy/luci-app-parentcontrol.git" "" "$custom_feed_dir" "sirpdboy/luci-app-parentcontrol" "luci-app-parentcontrol"; then
         rm -rf "$custom_feed_dir"
         return 1
     fi
