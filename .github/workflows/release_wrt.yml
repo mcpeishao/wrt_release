@@ -276,7 +276,7 @@ jobs:
   
   - name: List Firmware Outputs (N1)
         if: ${{ inputs.model == 'n1_immwrt' }}
-        run: |
+        run:|
               ls -lh ./firmware
           count=$(find ./firmware -maxdepth 1 -name '*-generic-targz-rootfs.tar.gz' | wc -l)
           echo "generic-targz-rootfs count: $count"
