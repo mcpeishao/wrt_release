@@ -281,13 +281,13 @@ jobs:
             echo "generic-targz-rootfs count: $count"
             test "$count" -eq 1
       - name: Package OpenWrt Firmware
-          if: ${{ inputs.model == 'n1_immwrt' }}
-          uses: unifreq/openwrt_packit@8007d3efd49bb42aa20c5755a50af21dc7a438e1
-          env:
-            OPENWRT_ARMVIRT: firmware/*-generic-targz-rootfs.tar.gz
-            PACKAGE_SOC: s905d
-            KERNEL_VERSION_NAME: 6.6.y
-            WHOAMI: ZqinKing
+        if: ${{ inputs.model == 'n1_immwrt' }}
+        uses: unifreq/openwrt_packit@8007d3efd49bb42aa20c5755a50af21dc7a438e1
+        env:
+          OPENWRT_ARMVIRT: firmware/*-generic-targz-rootfs.tar.gz
+          PACKAGE_SOC: s905d
+          KERNEL_VERSION_NAME: 6.6.y
+          WHOAMI: ZqinKing
 
       - name: Prepare Release Body
         env:
