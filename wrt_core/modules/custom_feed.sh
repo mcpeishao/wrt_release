@@ -760,6 +760,16 @@ install_custom_feed() {
     if [[ ${DAED_PACKAGES_ENABLED:-0} == "1" ]]; then
         fix_daede_luci_host_depends "$custom_feed_dir/luci-app-daede" || return 1
     fi
+    if [[ ${TURBOACC_PACKAGES:-0} == "1" ]]; then
+        # Lean's Makefile includes ../../luci.mk (valid only inside feeds/luci);
+        # in custom_feed that path does not exist, metadata scan drops the
+        # package and defconfig silently removes luci-app-turboacc.
+        fix_airoha_npu_luci_mk "$custom_feed_dir/luci-app-turboacc" || return 1
+        if grep -qE '^[[:space:]]*include[[:space:]]+\.\./\.\./luci\.mk' "$custom_feed_dir/luci-app-turboacc/Makefile"; then
+            echo "错误：无法修复 luci-app-turboacc 的 luci.mk include 路径" >&2
+            return 1
+        fi
+    fi
     if [[ ${HONK_PACKAGES_ENABLED:-0} == "1" ]]; then
         prepare_honk_release "$custom_feed_dir/honk" || return 1
         fix_honk_luci_vendor_install "$custom_feed_dir/luci-app-honk" || return 1
