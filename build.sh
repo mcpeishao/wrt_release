@@ -605,7 +605,7 @@ ADGUARD_LITE="$ADGUARD_LITE" \
     LAN_ADDR="$LAN_ADDR" \
     LUCKY_VARIANT="$LUCKY_VARIANT" \
     SLIM_OPENCLASH="$SLIM_OPENCLASH" \
-    "$BASE_PATH/update.sh" "$REPO_URL" "$REPO_BRANCH" "$BUILD_DIR" "$COMMIT_HASH"
+    bash "$BASE_PATH/update.sh" "$REPO_URL" "$REPO_BRANCH" "$BUILD_DIR" "$COMMIT_HASH"
 
 # 机型 files 覆盖层：wrt_core/files/<机型名>/ → 构建树 files/
 if [[ -d "$BASE_PATH/files/$Dev" ]]; then
