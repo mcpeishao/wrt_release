@@ -1,0 +1,33 @@
+name: Muse iOS18 IPA
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned
+        run: |
+          python3 -c "import struct,zlib; w=h=1024; raw=b''.join(b'\x00'+bytes([30,100,200,255])*w for _ in range(h)); def c(t,d): return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff); open('muse-ios18/MuseWeb/Assets.xcassets/AppIcon.appiconset/icon-1024.png','wb').write(b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h,8,6,0,0,0))+c(b'IDAT',zlib.compress(raw))+c(b'IEND',b''))"
+          xcodebuild -project muse-ios18/MuseWeb.xcodeproj -scheme MuseWeb -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO IPHONEOS_DEPLOYMENT_TARGET=18.0 build
+          APP=$(find build -name 'MuseWeb.app' -type d | head -1)
+          echo "APP=$APP"; ls "$APP"
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -r Muse-iOS18-unsigned.ipa Payload
+          ls -lh Muse-iOS18-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Muse-iOS18-unsigned
+          path: Muse-iOS18-unsigned.ipa
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: muse-ios18-${{ github.run_number }}
+          name: Muse iOS18 unsigned IPA #${{ github.run_number }}
+          body: |
+            Muse WKWebView 套壳，未签名 IPA，deployment iOS 18.0。
+            自签：AltStore/SideStore/爱思助手导入，免费证书7天续签。
+            不是官方App，网页版 muse.ai，能否登录以实测为准。
+          files: Muse-iOS18-unsigned.ipa
