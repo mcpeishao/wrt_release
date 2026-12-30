@@ -595,7 +595,7 @@ fi
 
 ADGUARD_LITE=0
 TURBOACC_PACKAGES=0
-if [[ $Dev == "n1_immwrt" || $Dev == "MEDIATEK-WIFI-NO" ]]; then
+if [[ $Dev == "n1_immwrt" || $Dev == "zcube1max_immwrt" || $Dev == "MEDIATEK-WIFI-NO" ]]; then
     # User standing rule: AdGuardHome = lite panel + core v0.107.80.
     ADGUARD_LITE=1
 fi
@@ -661,21 +661,21 @@ verify_apk_config
 verify_daed_config .config "$DAED_PACKAGES_ENABLED"
 verify_honk_config .config "$HONK_PACKAGES_ENABLED"
 verify_luci_stack_config .config "$LUCI_STACK"
-if [[ $Dev == "n1_immwrt" ]]; then
+if [[ $Dev == "n1_immwrt" || $Dev == "zcube1max_immwrt" ]]; then
     for sym in luci-app-adguardhome-lite luci-app-mosdns mosdns luci-app-passwall \
                luci-app-openclash luci-app-quickstart luci-app-store \
                luci-app-frpc luci-app-frps luci-app-oaf luci-app-parentcontrol \
                luci-app-ssr-plus luci-app-amlogic luci-app-dockerman; do
         if ! grep -qxF "CONFIG_PACKAGE_${sym}=y" .config; then
-            echo "Error: required N1 package dropped by defconfig: $sym" >&2
+            echo "Error: required $Dev package dropped by defconfig: $sym" >&2
             exit 1
         fi
     done
     if grep -qxF "CONFIG_PACKAGE_luci-app-adguardhome=y" .config; then
-        echo "Error: legacy luci-app-adguardhome must not be in N1 image (conflicts with lite)" >&2
+        echo "Error: legacy luci-app-adguardhome must not be in $Dev image (conflicts with lite)" >&2
         exit 1
     fi
-    echo "N1 required package check passed (adguardhome-lite + mosdns + flippy set)."
+    echo "$Dev required package check passed (adguardhome-lite + mosdns + flippy set)."
 fi
 
 if [[ $Dev == "MEDIATEK-WIFI-NO" ]]; then
@@ -729,7 +729,7 @@ if [[ ${GITHUB_ACTIONS:-} == "true" ]]; then
     firmware_collect_command=mv
 fi
 find "$TARGET_DIR" -type f \( -name "*.bin" -o -name "*.manifest" -o -name "*efi.img.gz" -o -name "*combined.img.gz" -o -name "*.itb" -o -name "*.fip" -o -name "*.ubi" -o -name "*rootfs.tar.gz" \) -exec "$firmware_collect_command" -f {} "$FIRMWARE_DIR/" \;
-if [[ $Dev == "n1_immwrt" ]]; then
+if [[ $Dev == "n1_immwrt" || $Dev == "zcube1max_immwrt" ]]; then
     ls -lh "$FIRMWARE_DIR" || true
     # packit expands firmware/*-generic-targz-rootfs.tar.gz as its input;
     # the glob must match exactly one file. The build already emits
@@ -742,7 +742,7 @@ if [[ $Dev == "n1_immwrt" ]]; then
         n1_rootfs=$(find "$FIRMWARE_DIR" -maxdepth 1 -type f -name "*rootfs.tar.gz" | sort | head -n 1)
     fi
     if [[ -z $n1_rootfs ]]; then
-        echo "Error: no rootfs.tar.gz collected for n1_immwrt packaging" >&2
+        echo "Error: no rootfs.tar.gz collected for $Dev packaging" >&2
         exit 1
     fi
     if [[ $n1_rootfs != "$n1_targz_target" ]]; then
