@@ -169,7 +169,7 @@ jobs:
             echo "Insufficient disk space: ${available_gb}G available, ${required_gb}G required" >&2
             exit 1
           fi
-          ./build.sh ${{ inputs.model }}
+          bash ./build.sh ${{ inputs.model }}
 
       - name: Delete Old Cache
         run: |
