@@ -2,6 +2,10 @@
 # 服务包与运行时默认配置修正。
 
 update_adguardhome() {
+    if [[ ${ADGUARD_LITE:-0} == "1" ]]; then
+        echo "ADGUARD_LITE=1: skipping legacy luci-app-adguardhome update."
+        return 0
+    fi
     local adguardhome_dir="$(get_custom_feed_package_dir)/luci-app-adguardhome"
     local repo_url="https://github.com/ZqinKing/luci-app-adguardhome.git"
 

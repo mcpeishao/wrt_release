@@ -609,6 +609,18 @@ install_custom_feed() {
     if [[ ${LUCI_STACK:-none} == istore ]]; then
         base_custom_feed_packages+=(quickstart luci-app-quickstart luci-app-istorex)
     fi
+    if [[ ${ADGUARD_LITE:-0} == "1" ]]; then
+        # lite panel replaces legacy luci-app-adguardhome (declared CONFLICTS);
+        # core binary is preinstalled by build.sh, no adguardhome package needed.
+        local filtered_packages=()
+        local pkg_name
+        for pkg_name in "${base_custom_feed_packages[@]}"; do
+            [[ $pkg_name == "adguardhome" || $pkg_name == "luci-app-adguardhome" ]] && continue
+            filtered_packages+=("$pkg_name")
+        done
+        base_custom_feed_packages=("${filtered_packages[@]}")
+        required_feed_dirs+=(luci-app-adguardhome-lite)
+    fi
     custom_feed_sources=(
         "kenzok8/small-package|https://github.com/kenzok8/small-package.git||${base_custom_feed_packages[*]}"
         "linkease/istore|https://github.com/linkease/istore.git|main|luci/taskd luci/luci-lib-xterm luci/luci-lib-taskd luci/luci-app-store"
@@ -619,6 +631,11 @@ install_custom_feed() {
         "dqsq2e2/luci-app-zTC1Control|https://github.com/dqsq2e2/luci-app-zTC1Control.git|main|luci-app-ztc1control"
         "kingyond/luci-app-accesscontrol-plus|https://github.com/kingyond/luci-app-accesscontrol-plus.git|main|luci-app-accesscontrol-plus"
     )
+    if [[ ${ADGUARD_LITE:-0} == "1" ]]; then
+        custom_feed_sources+=(
+            "Ozero-top/luci-app-adguardhome-lite|https://github.com/Ozero-top/luci-app-adguardhome-lite.git|main|src/luci-app-adguardhome-lite"
+        )
+    fi
     required_feed_dirs+=(luci-app-accesscontrol-plus luci-app-parentcontrol)
 
     case "${LUCI_STACK:-none}" in

@@ -593,7 +593,12 @@ if [[ -d action_build ]]; then
     BUILD_DIR="action_build"
 fi
 
-DOCKER_STACK_PATCHES_ENABLED="$DOCKER_STACK_PATCHES_ENABLED" \
+ADGUARD_LITE=0
+if [[ $Dev == "n1_immwrt" ]]; then
+    ADGUARD_LITE=1
+fi
+ADGUARD_LITE="$ADGUARD_LITE" \
+    DOCKER_STACK_PATCHES_ENABLED="$DOCKER_STACK_PATCHES_ENABLED" \
     DAED_PACKAGES_ENABLED="$DAED_PACKAGES_ENABLED" \
     HONK_PACKAGES_ENABLED="$HONK_PACKAGES_ENABLED" \
     LUCI_STACK="$LUCI_STACK" \
@@ -607,6 +612,26 @@ if [[ -d "$BASE_PATH/files/$Dev" ]]; then
     mkdir -p "$BASE_PATH/../$BUILD_DIR/files"
     cp -a "$BASE_PATH/files/$Dev/." "$BASE_PATH/../$BUILD_DIR/files/"
     echo "已注入机型 files 覆盖层: files/$Dev"
+fi
+
+# N1: preinstall AdGuardHome core v0.107.80 (arm64, official release, pinned sha256)
+# into the lite panel's binpath so no first-boot download is needed.
+if [[ $Dev == "n1_immwrt" ]]; then
+    AGH_VER="v0.107.80"
+    AGH_TARBALL="AdGuardHome_linux_arm64.tar.gz"
+    AGH_SHA256="d5e17d0d724418ddef8b7723ed8ade7eef4e621ec5b0e43a341859cca71a3d8f"
+    AGH_TMP=$(mktemp -d)
+    echo "Downloading AdGuardHome core $AGH_VER (arm64)..."
+    curl -fsSL --retry 3 -o "$AGH_TMP/$AGH_TARBALL" \
+        "https://github.com/AdguardTeam/AdGuardHome/releases/download/$AGH_VER/$AGH_TARBALL"
+    echo "$AGH_SHA256  $AGH_TMP/$AGH_TARBALL" | sha256sum -c -
+    tar -xzf "$AGH_TMP/$AGH_TARBALL" -C "$AGH_TMP"
+    mkdir -p "$BASE_PATH/../$BUILD_DIR/files/usr/bin/AdGuardHome" \
+             "$BASE_PATH/../$BUILD_DIR/files/etc"
+    install -m755 "$AGH_TMP/AdGuardHome/AdGuardHome" \
+        "$BASE_PATH/../$BUILD_DIR/files/usr/bin/AdGuardHome/AdGuardHome"
+    rm -rf "$AGH_TMP"
+    echo "AdGuardHome core $AGH_VER preinstalled to /usr/bin/AdGuardHome/AdGuardHome"
 fi
 
 apply_config
@@ -629,6 +654,22 @@ verify_apk_config
 verify_daed_config .config "$DAED_PACKAGES_ENABLED"
 verify_honk_config .config "$HONK_PACKAGES_ENABLED"
 verify_luci_stack_config .config "$LUCI_STACK"
+if [[ $Dev == "n1_immwrt" ]]; then
+    for sym in luci-app-adguardhome-lite luci-app-mosdns mosdns luci-app-passwall \
+               luci-app-openclash luci-app-quickstart luci-app-store \
+               luci-app-frpc luci-app-frps luci-app-oaf luci-app-parentcontrol \
+               luci-app-ssr-plus luci-app-amlogic luci-app-dockerman; do
+        if ! grep -qxF "CONFIG_PACKAGE_${sym}=y" .config; then
+            echo "Error: required N1 package dropped by defconfig: $sym" >&2
+            exit 1
+        fi
+    done
+    if grep -qxF "CONFIG_PACKAGE_luci-app-adguardhome=y" .config; then
+        echo "Error: legacy luci-app-adguardhome must not be in N1 image (conflicts with lite)" >&2
+        exit 1
+    fi
+    echo "N1 required package check passed (adguardhome-lite + mosdns + flippy set)."
+fi
 
 if [[ $Build_Mod == "debug" ]]; then
     exit 0
