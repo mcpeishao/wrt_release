@@ -667,6 +667,16 @@ if [[ ${GITHUB_ACTIONS:-} == "true" ]]; then
     firmware_collect_command=mv
 fi
 find "$TARGET_DIR" -type f \( -name "*.bin" -o -name "*.manifest" -o -name "*efi.img.gz" -o -name "*combined.img.gz" -o -name "*.itb" -o -name "*.fip" -o -name "*.ubi" -o -name "*rootfs.tar.gz" \) -exec "$firmware_collect_command" -f {} "$FIRMWARE_DIR/" \;
+if [[ $Dev == "n1_immwrt" ]]; then
+    ls -lh "$FIRMWARE_DIR" || true
+    n1_rootfs=$(find "$FIRMWARE_DIR" -maxdepth 1 -type f -name "*rootfs.tar.gz" | sort | head -n 1)
+    if [[ -z $n1_rootfs ]]; then
+        echo "Error: no rootfs.tar.gz collected for n1_immwrt packaging" >&2
+        exit 1
+    fi
+    cp -f "$n1_rootfs" "$FIRMWARE_DIR/openwrt-armsr-armv8-generic-targz-rootfs.tar.gz"
+    ls -lh "$FIRMWARE_DIR/openwrt-armsr-armv8-generic-targz-rootfs.tar.gz"
+fi
 \rm -f "$BASE_PATH/../firmware/Packages.manifest" 2>/dev/null
 
 if [[ -d action_build ]]; then
