@@ -9,6 +9,9 @@ uci commit network
 # AdGuardHome lite, MosDNS and SmartDNS stay off until the user enables one chain.
 if uci -q get adguardhome_lite.main >/dev/null; then
     uci set adguardhome_lite.main.enabled='0'
+    # User defaults: panel 8808, DNS 8053 (upstream mode = dnsmasq forwards to AGH).
+    uci set adguardhome_lite.main.webport='8808'
+    uci set adguardhome_lite.main.dns_mode='upstream'
     uci set adguardhome_lite.main.binpath='/usr/bin/AdGuardHome/AdGuardHome'
     uci set adguardhome_lite.main.core_version='v0.107.80'
     uci commit adguardhome_lite

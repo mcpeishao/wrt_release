@@ -757,6 +757,20 @@ install_custom_feed() {
         fi
     done
 
+    if [[ ${ADGUARD_LITE:-0} == "1" ]]; then
+        # User defaults: AdGuard lite panel 8808, DNS port 8053.
+        # dnsport 8053 applies to upstream/none modes (takeover stays 53 by design).
+        local agh_lite_dir="$custom_feed_dir/luci-app-adguardhome-lite"
+        sed -i "s/option webport '13800'/option webport '8808'/" \
+            "$agh_lite_dir/root/etc/config/adguardhome_lite" || return 1
+        sed -i 's/dnsport="5333"/dnsport="8053"/' \
+            "$agh_lite_dir/root/usr/share/adguardhome-lite/common.sh" || return 1
+        sed -i 's/address: 0.0.0.0:13800/address: 0.0.0.0:8808/' \
+            "$agh_lite_dir/root/usr/share/adguardhome-lite/AdGuardHome.yaml.template" || return 1
+        grep -q "option webport '8808'" "$agh_lite_dir/root/etc/config/adguardhome_lite" || return 1
+        grep -q 'dnsport="8053"' "$agh_lite_dir/root/usr/share/adguardhome-lite/common.sh" || return 1
+        echo "AdGuard lite defaults patched: panel 8808, DNS 8053."
+    fi
     if [[ ${DAED_PACKAGES_ENABLED:-0} == "1" ]]; then
         fix_daede_luci_host_depends "$custom_feed_dir/luci-app-daede" || return 1
     fi
