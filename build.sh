@@ -731,13 +731,25 @@ fi
 find "$TARGET_DIR" -type f \( -name "*.bin" -o -name "*.manifest" -o -name "*efi.img.gz" -o -name "*combined.img.gz" -o -name "*.itb" -o -name "*.fip" -o -name "*.ubi" -o -name "*rootfs.tar.gz" \) -exec "$firmware_collect_command" -f {} "$FIRMWARE_DIR/" \;
 if [[ $Dev == "n1_immwrt" ]]; then
     ls -lh "$FIRMWARE_DIR" || true
-    n1_rootfs=$(find "$FIRMWARE_DIR" -maxdepth 1 -type f -name "*rootfs.tar.gz" | sort | head -n 1)
+    # packit expands firmware/*-generic-targz-rootfs.tar.gz as its input;
+    # the glob must match exactly one file. The build already emits
+    # immortalwrt-...-generic-targz-rootfs.tar.gz, so adding an openwrt-*
+    # copy made two matches and packit's cp failed (run #46). Keep one
+    # targz rootfs (renamed) and drop the other rootfs copies.
+    n1_targz_target="$FIRMWARE_DIR/openwrt-armsr-armv8-generic-targz-rootfs.tar.gz"
+    n1_rootfs=$(find "$FIRMWARE_DIR" -maxdepth 1 -type f -name "*-generic-targz-rootfs.tar.gz" | sort | head -n 1)
+    if [[ -z $n1_rootfs ]]; then
+        n1_rootfs=$(find "$FIRMWARE_DIR" -maxdepth 1 -type f -name "*rootfs.tar.gz" | sort | head -n 1)
+    fi
     if [[ -z $n1_rootfs ]]; then
         echo "Error: no rootfs.tar.gz collected for n1_immwrt packaging" >&2
         exit 1
     fi
-    cp -f "$n1_rootfs" "$FIRMWARE_DIR/openwrt-armsr-armv8-generic-targz-rootfs.tar.gz"
-    ls -lh "$FIRMWARE_DIR/openwrt-armsr-armv8-generic-targz-rootfs.tar.gz"
+    if [[ $n1_rootfs != "$n1_targz_target" ]]; then
+        mv -f "$n1_rootfs" "$n1_targz_target"
+    fi
+    find "$FIRMWARE_DIR" -maxdepth 1 -type f -name "*rootfs.tar.gz" ! -name "openwrt-armsr-armv8-generic-targz-rootfs.tar.gz" -exec rm -f {} +
+    ls -lh "$n1_targz_target"
 fi
 \rm -f "$BASE_PATH/../firmware/Packages.manifest" 2>/dev/null
 
