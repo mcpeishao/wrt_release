@@ -1,0 +1,29 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = { };
+	objectVersion = 56;
+	objects = {
+		AA100001 /* MuseWebApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuseWebApp.swift; sourceTree = "<group>"; };
+		AA100002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		AA100003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AA100004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AA100005 /* MuseWeb.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MuseWeb.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA200001 /* MuseWeb */ = {isa = PBXGroup; children = (AA100001, AA100002, AA100003, AA100004); path = MuseWeb; sourceTree = "<group>"; };
+		AA200002 = {isa = PBXGroup; children = (AA200001, AA100005); sourceTree = "<group>"; };
+		AA300001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AA400001, AA400002); runOnlyForDeploymentPostprocessing = 0; };
+		AA300002 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (AA400003); runOnlyForDeploymentPostprocessing = 0; };
+		AA400001 /* MuseWebApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100001; };
+		AA400002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100002; };
+		AA400003 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA100003; };
+		AA500001 /* MuseWeb */ = {isa = PBXNativeTarget; buildConfigurationList = AA600002; buildPhases = (AA300001, AA300002); buildRules = (); dependencies = (); name = MuseWeb; productName = MuseWeb; productReference = AA100005; productType = "com.apple.product-type.application"; };
+		AA500002 /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = {AA500001 = {CreatedOnToolsVersion = 16.0;};};}; buildConfigurationList = AA600001; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = AA200002; productRefGroup = AA200002; projectDirPath = ""; projectRoot = ""; targets = (AA500001); };
+		AA600001 /* Build configuration list for PBXProject */ = {isa = XCConfigurationList; buildConfigurations = (AA700001, AA700002); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		AA600002 /* Build configuration list for PBXNativeTarget */ = {isa = XCConfigurationList; buildConfigurations = (AA700003, AA700004); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		AA700001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 18.0; SWIFT_VERSION = 5.0;}; name = Debug; };
+		AA700002 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 18.0; SWIFT_VERSION = 5.0;}; name = Release; };
+		AA700003 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = MuseWeb/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 18.0; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.yo.museweb; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2";}; name = Debug; };
+		AA700004 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = MuseWeb/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 18.0; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.yo.museweb; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2";}; name = Release; };
+	};
+	rootObject = AA500002;
+}
