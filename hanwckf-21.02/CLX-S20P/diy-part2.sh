@@ -61,7 +61,17 @@ for mk in $(find feeds -path '*/frp/Makefile' 2>/dev/null); do
                 # frp 0.52 moved example configs: conf/*_full.ini became
                 # conf/legacy/*_legacy_full.ini, plain .ini became .toml.
                 # Feed Makefile install still references the old paths.
-                sed -i 's|conf/frpc_full\.ini|conf/legacy/frpc_legacy_full.ini|g; s|conf/frps_full\.ini|conf/legacy/frps_legacy_full.ini|g; s|conf/frpc\.ini|conf/frpc.toml|g; s|conf/frps\.ini|conf/frps.toml|g' "$mk"
+                # Feed Makefile installs conf/$(2)_full.ini via template
+                # (not literal frpc/frps), so patch that form; keep the
+                # installed name $(2)_full.ini referenced by $(2).config.
+                sed -i 's|$(PKG_BUILD_DIR)/conf/$(2)_full\.ini $(1)/etc/frp/$(2)\.d/|$(PKG_BUILD_DIR)/conf/legacy/$(2)_legacy_full.ini $(1)/etc/frp/$(2).d/$(2)_full.ini|g; s|conf/$(2)_full\.ini|conf/legacy/$(2)_legacy_full.ini|g; s|conf/frpc_full\.ini|conf/legacy/frpc_legacy_full.ini|g; s|conf/frps_full\.ini|conf/legacy/frps_legacy_full.ini|g; s|conf/frpc\.ini|conf/frpc.toml|g; s|conf/frps\.ini|conf/frps.toml|g' "$mk"
+                # Fail the build here, not an hour later, if any old path remains
+                if grep -q 'conf/$(2)_full\.ini\|conf/frpc_full\.ini\|conf/frps_full\.ini' "$mk"; then
+                    echo "ERROR: frp Makefile still references removed conf paths:" >&2
+                    grep -n 'conf/' "$mk" >&2
+                    exit 1
+                fi
+                grep -q 'conf/legacy/' "$mk" || { echo "ERROR: frp legacy conf patch not applied" >&2; grep -n 'conf/' "$mk" >&2; exit 1; }
                 grep -E '^PKG_(VERSION|HASH)' "$mk" || true
                 grep -n 'conf/' "$mk" || true
                 ;;
