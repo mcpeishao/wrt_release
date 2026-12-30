@@ -81,8 +81,11 @@ verify_custom_feed_installed_paths() {
     if [[ ${HONK_PACKAGES_ENABLED:-0} == "1" ]]; then
         required_package_dirs+=(honk luci-app-honk)
     fi
+    if [[ ${TURBOACC_PACKAGES:-0} == "1" ]]; then
+        required_package_dirs+=(luci-app-turboacc)
+    fi
     if [[ ${ADGUARD_LITE:-0} == "1" ]]; then
-        # N1: lite panel replaces legacy luci-app-adguardhome.
+        # lite panel replaces legacy luci-app-adguardhome.
         required_package_dirs+=(luci-app-adguardhome-lite)
     else
         required_package_dirs+=(luci-app-adguardhome)

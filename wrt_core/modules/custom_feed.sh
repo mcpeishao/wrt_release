@@ -636,6 +636,14 @@ install_custom_feed() {
             "Ozero-top/luci-app-adguardhome-lite|https://github.com/Ozero-top/luci-app-adguardhome-lite.git|main|src/luci-app-adguardhome-lite"
         )
     fi
+    if [[ ${TURBOACC_PACKAGES:-0} == "1" ]]; then
+        # VIKINGYFY owrt tree has no luci-app-turboacc; sync Lean's UI.
+        # Actual offload = nft flow offload + bridger/WED (see deconfig).
+        custom_feed_sources+=(
+            "coolsnowwolf/luci|https://github.com/coolsnowwolf/luci.git|master|applications/luci-app-turboacc"
+        )
+        required_feed_dirs+=(luci-app-turboacc)
+    fi
     required_feed_dirs+=(luci-app-accesscontrol-plus luci-app-parentcontrol)
 
     case "${LUCI_STACK:-none}" in
