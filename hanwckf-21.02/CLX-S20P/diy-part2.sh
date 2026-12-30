@@ -48,15 +48,16 @@ EOS
 chmod +x files/etc/uci-defaults/993_adguard_lite
 ##-----------------Pin frp to Go1.21-compatible version-----------------
 # Newer frp pulls quic-go requiring Go>=1.23; 21.02 tree has Go 1.21.
-# Keep only packages feed frp (0.51.2, go 1.20, quic-go v0.36.2), drop frp
+# Keep only packages feed frp (0.52.3, quic-go v0.37.4 builds on Go 1.21;
+# 0.51.2's quic-go v0.36.2 refuses Go 1.21), drop frp
 # definitions from other feeds that may override it, and pin version/hash.
 for mk in $(find feeds -path '*/frp/Makefile' 2>/dev/null); do
     if grep -q '^PKG_NAME:=frp' "$mk"; then
         case "$mk" in
             feeds/packages/net/frp/Makefile)
-                echo "Pinning frp in $mk to 0.51.2"
-                sed -i 's/^PKG_VERSION:=.*/PKG_VERSION:=0.51.2/' "$mk"
-                sed -i 's/^PKG_HASH:=.*/PKG_HASH:=23b8f91fc1f86feb2ef4e7af4cf509be46360e0d16c3f71036f7206394417ddb/' "$mk"
+                echo "Pinning frp in $mk to 0.52.3"
+                sed -i 's/^PKG_VERSION:=.*/PKG_VERSION:=0.52.3/' "$mk"
+                sed -i 's/^PKG_HASH:=.*/PKG_HASH:=a35182a77747c22b8ee92fb9705aff21864a0d8c39e54db2549455aa92bf4de9/' "$mk"
                 grep -E '^PKG_(VERSION|HASH)' "$mk" || true
                 ;;
             *)
