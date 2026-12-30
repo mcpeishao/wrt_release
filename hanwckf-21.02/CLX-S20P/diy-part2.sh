@@ -58,7 +58,16 @@ for mk in $(find feeds -path '*/frp/Makefile' 2>/dev/null); do
                 echo "Pinning frp in $mk to 0.52.3"
                 sed -i 's/^PKG_VERSION:=.*/PKG_VERSION:=0.52.3/' "$mk"
                 sed -i 's/^PKG_HASH:=.*/PKG_HASH:=a35182a77747c22b8ee92fb9705aff21864a0d8c39e54db2549455aa92bf4de9/' "$mk"
+                # frp 0.52 moved example configs: conf/*_full.ini became
+                # conf/legacy/*_legacy_full.ini, plain .ini became .toml.
+                # Feed Makefile install still references the old paths.
+                # Feed Makefile installs conf/$(2)_full.ini via template
+                # (not literal frpc/frps), so patch that form; keep the
+                # installed name $(2)_full.ini referenced by $(2).config.
+                sed -i 's|$(INSTALL_DATA) $(PKG_BUILD_DIR)/conf/$(2)_full.ini $(1)/etc/frp/$(2).d/|$(INSTALL_DATA) $(PKG_BUILD_DIR)/conf/legacy/$(2)_legacy_full.ini $(1)/etc/frp/$(2).d/$(2)_full.ini|' "$mk"
+                grep -q 'conf/legacy/$(2)_legacy_full.ini' "$mk" || { echo "ERROR: frp Makefile install path patch failed" >&2; exit 1; }
                 grep -E '^PKG_(VERSION|HASH)' "$mk" || true
+                grep -n 'conf/' "$mk" || true
                 ;;
             *)
                 echo "Removing duplicate frp definition: $(dirname "$mk")"
