@@ -59,7 +59,7 @@ verify_custom_feed_installed_paths() {
     local custom_feed_package_dir
     # install_feeds 后必须存在的 custom_feed 包路径。
     local required_package_dirs=(
-        luci-app-adguardhome luci-app-mosdns v2ray-geodata luci-app-easytier
+        luci-app-mosdns v2ray-geodata luci-app-easytier
         luci-app-passwall nikki luci-app-nikki mihomo-meta luci-app-emmc-health
         luci-app-airoha-npu geo2txt
         luci-app-wolultra luci-app-mini-diskmanager luci-app-homeproxy sing-box
@@ -80,6 +80,12 @@ verify_custom_feed_installed_paths() {
     fi
     if [[ ${HONK_PACKAGES_ENABLED:-0} == "1" ]]; then
         required_package_dirs+=(honk luci-app-honk)
+    fi
+    if [[ ${ADGUARD_LITE:-0} == "1" ]]; then
+        # N1: lite panel replaces legacy luci-app-adguardhome.
+        required_package_dirs+=(luci-app-adguardhome-lite)
+    else
+        required_package_dirs+=(luci-app-adguardhome)
     fi
 
     custom_feed_name=$(get_custom_feed_name)

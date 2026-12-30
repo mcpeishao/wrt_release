@@ -611,6 +611,8 @@ ADGUARD_LITE="$ADGUARD_LITE" \
 if [[ -d "$BASE_PATH/files/$Dev" ]]; then
     mkdir -p "$BASE_PATH/../$BUILD_DIR/files"
     cp -a "$BASE_PATH/files/$Dev/." "$BASE_PATH/../$BUILD_DIR/files/"
+    # API pushes can drop exec bits; uci-defaults must be executable.
+    chmod +x "$BASE_PATH/../$BUILD_DIR/files/etc/uci-defaults/"* 2>/dev/null || true
     echo "已注入机型 files 覆盖层: files/$Dev"
 fi
 
