@@ -1,12 +1,13 @@
 #!/bin/sh
 # S20P closed-source mt_wifi high-power defaults (2026-12-31):
-# - TX power set to 24 dBm (30 tested only 36 Mbps, possible overdrive/self-interference) on every radio (config maximum; actual output
-#   is still capped by factory calibration / SKU data).
+# - TX power kept at 30 dBm on every radio (user tested 24 dBm 2026-12-31:
+#   slower, higher latency, so 24 direction reverted; config maximum, actual
+#   output is still capped by factory calibration / SKU data).
 # - AdGuardHome lite installed but NOT running by default; user enables it
 #   manually in LuCI. Panel 8808, DNS 8053 (upstream mode), core v0.107.80.
 # - MosDNS / SmartDNS installed but off by default. DNS stacks: open one only.
 for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"); do
-    uci set wireless.$dev.txpower='24'
+    uci set wireless.$dev.txpower='30'
 done
 uci commit wireless
 if uci -q get adguardhome_lite.main >/dev/null; then
