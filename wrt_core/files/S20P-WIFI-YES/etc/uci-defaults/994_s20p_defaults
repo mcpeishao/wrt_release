@@ -26,4 +26,15 @@ if uci -q get smartdns.@smartdns[0] >/dev/null; then
     uci set smartdns.@smartdns[0].enabled='0'
     uci commit smartdns
 fi
+
+# Connection count raised (2026-12-31 user request, 2GB RAM):
+# nf_conntrack_max=262144, hashsize/buckets=65536. Persist via
+# /etc/sysctl.d (applied every boot) and apply immediately on first boot.
+mkdir -p /etc/sysctl.d
+cat > /etc/sysctl.d/99-conntrack.conf <<'SYSCTL_EOF'
+net.netfilter.nf_conntrack_max=262144
+net.netfilter.nf_conntrack_buckets=65536
+SYSCTL_EOF
+sysctl -w net.netfilter.nf_conntrack_max=262144 >/dev/null 2>&1
+echo 65536 > /sys/module/nf_conntrack/parameters/hashsize 2>/dev/null
 exit 0

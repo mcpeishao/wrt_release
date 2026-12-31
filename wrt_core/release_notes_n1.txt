@@ -8,3 +8,4 @@ MosDNS：已包含，默认关闭，端口 5335
 netdata：已去掉（上游下载失败）
 DNS 三套（AdGuard/MosDNS/SmartDNS）默认都关，只开一套
 默认地址 192.168.1.1，WiFi 密码 12345678，刷后改掉；先备份，U 盘启动试稳再写 eMMC
+连接数：nf_conntrack_max=262144，hashsize/buckets=65536（首启写入 /etc/sysctl.d/99-conntrack.conf，每次开机生效）

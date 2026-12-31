@@ -6,3 +6,4 @@ AdGuard DNS 端口：8053（upstream 模式，启用后生效）
 MosDNS / SmartDNS：已包含，默认关闭；DNS 三套只开一套
 全插件：iStore（quickstart/store）、PassWall、OpenClash、MosDNS、frpc/frps、DDNS、OAF、家长控制/防沉迷、Argon 主题等
 默认地址 192.168.1.1，WiFi 密码 12345678，刷后改掉；先备份，不保留配置刷 sysupgrade
+连接数：nf_conntrack_max=262144，hashsize/buckets=65536（首启写入 /etc/sysctl.d/99-conntrack.conf，每次开机生效）
