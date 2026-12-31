@@ -452,6 +452,12 @@ apply_config() {
         cat "$CONFIG_FRAGMENT_DIR/$fragment.config" >> "$BASE_PATH/../$BUILD_DIR/.config"
     done
 
+    if [[ $Dev == "MEDIATEK-WIFI-NO" ]]; then
+        # Last lines win over fragments/profile defaults (run55: upstream
+        # default selected turboacc/bridger, relay-breaking per run47).
+        printf '%s\n' 'CONFIG_PACKAGE_luci-app-turboacc=n' \
+            'CONFIG_PACKAGE_bridger=n' >> "$BASE_PATH/../$BUILD_DIR/.config"
+    fi
 }
 
 verify_apk_config() {
