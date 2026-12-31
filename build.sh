@@ -462,8 +462,8 @@ apply_config() {
     if [[ $Dev == "S20P-WIFI-YES" ]]; then
         # Last lines win: smartdns dropped, its Makefile includes missing
         # ../../lang/rust/rust-package.mk on closed tree (run60).
-        printf '%s\n' 'CONFIG_PACKAGE_luci-app-smartdns=n' \
-            'CONFIG_PACKAGE_smartdns=n' >> "$BASE_PATH/../$BUILD_DIR/.config"
+        printf '%s\n' '# CONFIG_PACKAGE_luci-app-smartdns is not set' \
+            '# CONFIG_PACKAGE_smartdns is not set' >> "$BASE_PATH/../$BUILD_DIR/.config"
     fi
 }
 
@@ -630,19 +630,23 @@ if [[ $Dev == "S20P-WIFI-YES" ]]; then
     # Makefile and dies even when smartdns is not selected. Drop every
     # installed package whose Makefile references the missing rust mk.
     _tree="$BASE_PATH/../$BUILD_DIR"
-    if [[ ! -f "$_tree/feeds/packages/lang/rust/rust-package.mk" ]]; then
-        echo "rust-package.mk missing on closed tree; removing packages that include it (smartdns dropped, see release notes)"
-        while IFS= read -r _mk; do
-            _pkg_dir=$(dirname "$_mk")
-            echo "  removing $_pkg_dir"
-            rm -rf "$_pkg_dir"
-        done < <(grep -Rl 'lang/rust/rust-package.mk' "$_tree/package/feeds" --include=Makefile 2>/dev/null || true)
-        rm -rf "$_tree/package/feeds/packages/smartdns" \
-               "$_tree/package/feeds/luci/luci-app-smartdns" \
-               "$_tree/feeds/packages/net/smartdns" \
-               "$_tree/feeds/luci/applications/luci-app-smartdns"
-        rm -f "$_tree/tmp/.packageinfo" "$_tree/tmp/.packagedeps" 2>/dev/null || true
-    fi
+    # Unconditional (run61): gating on feeds/packages/lang/rust/rust-package.mk
+    # existence skipped removal, profile defaults then re-selected smartdns
+    # and the guard below failed. SmartDNS is dropped on this tree, period:
+    # remove every installed/feed copy so the symbol cannot be selected.
+    echo "S20P closed: removing smartdns packages unconditionally (dropped, see release notes)"
+    while IFS= read -r _mk; do
+        _pkg_dir=$(dirname "$_mk")
+        echo "  removing $_pkg_dir"
+        rm -rf "$_pkg_dir"
+    done < <(grep -Rl 'lang/rust/rust-package.mk' "$_tree/package/feeds" --include=Makefile 2>/dev/null || true)
+    rm -rf "$_tree/package/feeds/packages/smartdns" \
+           "$_tree/package/feeds/luci/luci-app-smartdns" \
+           "$_tree/feeds/packages/net/smartdns" \
+           "$_tree/feeds/luci/applications/luci-app-smartdns"
+    find "$_tree/package/feeds" -maxdepth 2 -name '*smartdns*' -exec rm -rf {} + 2>/dev/null || true
+    find "$_tree/feeds" -maxdepth 4 -name '*smartdns*' -exec rm -rf {} + 2>/dev/null || true
+    rm -f "$_tree/tmp/.packageinfo" "$_tree/tmp/.packagedeps" 2>/dev/null || true
     unset _tree _mk _pkg_dir
 fi
 
