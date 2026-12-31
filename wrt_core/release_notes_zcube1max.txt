@@ -1,7 +1,8 @@
 ZCUBE1 MAX（ZM盒子，RK3399，2GB）全插件固件，flippy 打包（mk_rk3399_zcube1-max.sh，dtb: rockchip/rk3399-zcube1-max.dtb），插件/配置与 N1 现版相同
 AdGuard Home：lite 面板（Ozero-top/luci-app-adguardhome-lite），核心 v0.107.80 预装
 AdGuard 面板默认端口：8808（admin/admin123，首次登录改密码）
-AdGuard DNS 端口：8053（upstream 模式，dnsmasq 转发；默认关闭，启用后生效）
+AdGuard DNS 端口：8053（upstream 模式，dnsmasq 转发）
+AdGuardHome 默认不运行：刷机后不会自启，需在 LuCI 服务菜单里手动启用
 MosDNS：已包含，默认关闭，端口 5335
 全插件：iStore（quickstart/store）、PassWall、OpenClash、SSR-Plus、frpc/frps、OAF、家长控制等
 netdata：已去掉（上游下载失败）

@@ -16,6 +16,12 @@ if uci -q get adguardhome_lite.main >/dev/null; then
     uci set adguardhome_lite.main.core_version='v0.107.80'
     uci commit adguardhome_lite
 fi
+# User rule (2026-12-31): AdGuardHome must not run by default; if anything
+# already started it on first boot, stop it. Manual enable in LuCI still
+# works and persists (init script checks enabled='1').
+if [ -x /etc/init.d/adguardhome_lite ]; then
+    /etc/init.d/adguardhome_lite stop >/dev/null 2>&1
+fi
 if uci -q get mosdns.config >/dev/null; then
     uci set mosdns.config.enabled='0'
     uci commit mosdns

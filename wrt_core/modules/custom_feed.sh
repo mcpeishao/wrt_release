@@ -763,13 +763,23 @@ install_custom_feed() {
         local agh_lite_dir="$custom_feed_dir/luci-app-adguardhome-lite"
         sed -i "s/option webport '13800'/option webport '8808'/" \
             "$agh_lite_dir/root/etc/config/adguardhome_lite" || return 1
+        # User rule (2026-12-31): AdGuardHome must NOT run by default;
+        # user enables it manually in LuCI. Force enabled '0' in the
+        # shipped package config, whatever upstream defaults to.
+        sed -i "s/option enabled '1'/option enabled '0'/" \
+            "$agh_lite_dir/root/etc/config/adguardhome_lite" || return 1
         sed -i 's/dnsport="5333"/dnsport="8053"/' \
             "$agh_lite_dir/root/usr/share/adguardhome-lite/common.sh" || return 1
         sed -i 's/address: 0.0.0.0:13800/address: 0.0.0.0:8808/' \
             "$agh_lite_dir/root/usr/share/adguardhome-lite/AdGuardHome.yaml.template" || return 1
         grep -q "option webport '8808'" "$agh_lite_dir/root/etc/config/adguardhome_lite" || return 1
+        grep -q "option enabled '0'" "$agh_lite_dir/root/etc/config/adguardhome_lite" || return 1
+        if grep -q "option enabled '1'" "$agh_lite_dir/root/etc/config/adguardhome_lite"; then
+            echo "Error: AdGuard lite still enabled by default, must ship disabled" >&2
+            return 1
+        fi
         grep -q 'dnsport="8053"' "$agh_lite_dir/root/usr/share/adguardhome-lite/common.sh" || return 1
-        echo "AdGuard lite defaults patched: panel 8808, DNS 8053."
+        echo "AdGuard lite defaults patched: panel 8808, DNS 8053, disabled by default (manual enable)."
     fi
     if [[ ${DAED_PACKAGES_ENABLED:-0} == "1" ]]; then
         fix_daede_luci_host_depends "$custom_feed_dir/luci-app-daede" || return 1
