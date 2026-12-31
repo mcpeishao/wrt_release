@@ -1,3 +1,4 @@
+无线优化版（2026-12-31）：实测闭源36Mbps（开源74）。本版发射功率30降24dBm防过载自扰、加速默认关（flow offload关、TurboACC默认关，包保留有线可手动开）、关弱信号踢线、AP关低速率、组播转单播、包转向+irqbalance、低延时sysctl（fq/BBR/fastopen）。配置优化不保证必好，同位置同信道对比。
 S20P 闭源驱动高功率全插件固件（单独编译、单独 Release，与开源版/N1/ZM 分开）
 无线：闭源 mt_wifi 驱动（kmod-mt_wifi，mtwifi-cfg 配置），发射功率配置拉满 30 dBm（实际输出受原厂校准/SKU 数据上限约束，不保证信号必好，以实测为准）
 硬件加速：HNAT（kmod-mediatek_hnat）+ WED（kmod-warp）+ TurboACC-MTK（luci-app-turboacc-mtk，NO_FASTPATH）

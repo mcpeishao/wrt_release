@@ -1,3 +1,4 @@
+无线优化版（2026-12-31）：实测开源74Mbps但偶尔没网、延时高、开加速掉速。本版加速默认关（TurboACC/bridger去掉、flow offload关）、关弱信号踢线、AP关低速率、组播转单播、包转向+irqbalance、低延时sysctl（fq/BBR/fastopen）。配置优化不保证必好，同位置同信道对比测速和延时。
 S20P 开源 mt76 全插件固件（单独编译、单独 Release，与 N1/ZM 分开）
 中继修复：去掉 TurboACC 和 bridger/WED（配置显式禁用，防上游默认选入），硬件/软件 flow offload 默认关闭。上一版 26.12.30_16.55.30（run47）中继假连上、ping 网关超时；本版回到 run41 能中继的底子，只保留 nft flow-offload 模块（默认关，有线用时手动开，中继时别开）。
 AdGuard Home：lite 面板（Ozero-top/luci-app-adguardhome-lite），核心 v0.107.80 预装，默认不运行，需手动在 LuCI 启用
