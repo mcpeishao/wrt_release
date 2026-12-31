@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build unsigned
         run: |
-          python3 -c "import struct,zlib; w=h=1024; raw=b''.join(b'\x00'+bytes([30,100,200,255])*w for _ in range(h)); def c(t,d): return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff); open('muse-ios18/MuseWeb/Assets.xcassets/AppIcon.appiconset/icon-1024.png','wb').write(b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h,8,6,0,0,0))+c(b'IDAT',zlib.compress(raw))+c(b'IEND',b''))"
+          python3 muse-ios18/make_icon.py
           xcodebuild -project muse-ios18/MuseWeb.xcodeproj -scheme MuseWeb -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO IPHONEOS_DEPLOYMENT_TARGET=18.0 build
           APP=$(find build -name 'MuseWeb.app' -type d | head -1)
           echo "APP=$APP"; ls "$APP"
