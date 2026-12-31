@@ -458,6 +458,13 @@ apply_config() {
         printf '%s\n' 'CONFIG_PACKAGE_luci-app-turboacc=n' \
             'CONFIG_PACKAGE_bridger=n' >> "$BASE_PATH/../$BUILD_DIR/.config"
     fi
+
+    if [[ $Dev == "S20P-WIFI-YES" ]]; then
+        # Last lines win: smartdns dropped, its Makefile includes missing
+        # ../../lang/rust/rust-package.mk on closed tree (run60).
+        printf '%s\n' 'CONFIG_PACKAGE_luci-app-smartdns=n' \
+            'CONFIG_PACKAGE_smartdns=n' >> "$BASE_PATH/../$BUILD_DIR/.config"
+    fi
 }
 
 verify_apk_config() {
@@ -616,6 +623,29 @@ ADGUARD_LITE="$ADGUARD_LITE" TURBOACC_PACKAGES="$TURBOACC_PACKAGES" \
     SLIM_OPENCLASH="$SLIM_OPENCLASH" \
     bash "$BASE_PATH/update.sh" "$REPO_URL" "$REPO_BRANCH" "$BUILD_DIR" "$COMMIT_HASH"
 
+if [[ $Dev == "S20P-WIFI-YES" ]]; then
+    # Closed tree (chasey 25.12) packages feed lacks lang/rust, but its
+    # smartdns Makefile includes ../../lang/rust/rust-package.mk (run60).
+    # feeds install -a symlinks every package, so metadata scan parses that
+    # Makefile and dies even when smartdns is not selected. Drop every
+    # installed package whose Makefile references the missing rust mk.
+    _tree="$BASE_PATH/../$BUILD_DIR"
+    if [[ ! -f "$_tree/feeds/packages/lang/rust/rust-package.mk" ]]; then
+        echo "rust-package.mk missing on closed tree; removing packages that include it (smartdns dropped, see release notes)"
+        while IFS= read -r _mk; do
+            _pkg_dir=$(dirname "$_mk")
+            echo "  removing $_pkg_dir"
+            rm -rf "$_pkg_dir"
+        done < <(grep -Rl 'lang/rust/rust-package.mk' "$_tree/package/feeds" --include=Makefile 2>/dev/null || true)
+        rm -rf "$_tree/package/feeds/packages/smartdns" \
+               "$_tree/package/feeds/luci/luci-app-smartdns" \
+               "$_tree/feeds/packages/net/smartdns" \
+               "$_tree/feeds/luci/applications/luci-app-smartdns"
+        rm -f "$_tree/tmp/.packageinfo" "$_tree/tmp/.packagedeps" 2>/dev/null || true
+    fi
+    unset _tree _mk _pkg_dir
+fi
+
 # 机型 files 覆盖层：wrt_core/files/<机型名>/ → 构建树 files/
 if [[ -d "$BASE_PATH/files/$Dev" ]]; then
     mkdir -p "$BASE_PATH/../$BUILD_DIR/files"
@@ -701,7 +731,7 @@ if [[ $Dev == "MEDIATEK-WIFI-NO" ]]; then
 fi
 
 if [[ $Dev == "S20P-WIFI-YES" ]]; then
-    for sym in luci-app-adguardhome-lite luci-app-quickstart luci-app-store luci-theme-argon luci-app-passwall luci-app-openclash luci-app-mosdns mosdns luci-app-smartdns luci-app-frpc luci-app-frps luci-app-ddns-go luci-app-oaf luci-app-parentcontrol luci-app-timecontrol luci-app-accesscontrol-plus kmod-mt_wifi kmod-mediatek_hnat kmod-warp luci-app-mtwifi-cfg luci-app-turboacc-mtk; do
+    for sym in luci-app-adguardhome-lite luci-app-quickstart luci-app-store luci-theme-argon luci-app-passwall luci-app-openclash luci-app-mosdns mosdns luci-app-frpc luci-app-frps luci-app-ddns-go luci-app-oaf luci-app-parentcontrol luci-app-timecontrol luci-app-accesscontrol-plus kmod-mt_wifi kmod-mediatek_hnat kmod-warp luci-app-mtwifi-cfg luci-app-turboacc-mtk; do
         if ! grep -qxF "CONFIG_PACKAGE_${sym}=y" .config; then
             echo "Error: required S20P closed-source package dropped by defconfig: $sym" >&2
             exit 1
@@ -711,7 +741,11 @@ if [[ $Dev == "S20P-WIFI-YES" ]]; then
         echo "Error: legacy luci-app-adguardhome must not be in S20P image (conflicts with lite)" >&2
         exit 1
     fi
-    echo "S20P closed-source check passed (mt_wifi + HNAT/WED + adguardhome-lite + full plugins)."
+    if grep -qxE "CONFIG_PACKAGE_(luci-app-smartdns|smartdns)=y" .config; then
+        echo "Error: smartdns must not be in S20P closed image (rust-package.mk missing, run60)" >&2
+        exit 1
+    fi
+    echo "S20P closed-source check passed (mt_wifi + HNAT/WED + adguardhome-lite + full plugins, no smartdns)."
 fi
 
 if [[ $Build_Mod == "debug" ]]; then
