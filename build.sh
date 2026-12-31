@@ -599,9 +599,7 @@ if [[ $Dev == "n1_immwrt" || $Dev == "zcube1max_immwrt" || $Dev == "MEDIATEK-WIF
     # User standing rule: AdGuardHome = lite panel + core v0.107.80.
     ADGUARD_LITE=1
 fi
-if [[ $Dev == "MEDIATEK-WIFI-NO" ]]; then
-    TURBOACC_PACKAGES=1
-fi
+# S20P mt76: no TurboACC (run47 relay broke with turboacc/bridger/hw-offload).
 ADGUARD_LITE="$ADGUARD_LITE" TURBOACC_PACKAGES="$TURBOACC_PACKAGES" \
     DOCKER_STACK_PATCHES_ENABLED="$DOCKER_STACK_PATCHES_ENABLED" \
     DAED_PACKAGES_ENABLED="$DAED_PACKAGES_ENABLED" \
@@ -679,7 +677,7 @@ if [[ $Dev == "n1_immwrt" || $Dev == "zcube1max_immwrt" ]]; then
 fi
 
 if [[ $Dev == "MEDIATEK-WIFI-NO" ]]; then
-    for sym in luci-app-adguardhome-lite luci-app-quickstart luci-app-store luci-app-passwall luci-app-mosdns mosdns luci-app-frpc luci-app-frps luci-app-oaf luci-app-parentcontrol luci-app-turboacc kmod-nft-offload kmod-nf-flow bridger; do
+    for sym in luci-app-adguardhome-lite luci-app-quickstart luci-app-store luci-theme-argon luci-app-passwall luci-app-openclash luci-app-mosdns mosdns luci-app-smartdns luci-app-frpc luci-app-frps luci-app-ddns-go luci-app-oaf luci-app-parentcontrol luci-app-timecontrol luci-app-accesscontrol-plus kmod-nft-offload kmod-nf-flow; do
         if ! grep -qxF "CONFIG_PACKAGE_${sym}=y" .config; then
             echo "Error: required S20P package dropped by defconfig: $sym" >&2
             exit 1
@@ -689,7 +687,11 @@ if [[ $Dev == "MEDIATEK-WIFI-NO" ]]; then
         echo "Error: legacy luci-app-adguardhome must not be in S20P image (conflicts with lite)" >&2
         exit 1
     fi
-    echo "S20P required package check passed (adguardhome-lite + turboacc + offload)."
+    if grep -qxE "CONFIG_PACKAGE_(luci-app-turboacc|bridger)=y" .config; then
+        echo "Error: turboacc/bridger must not be in S20P image (run47 relay breakage)" >&2
+        exit 1
+    fi
+    echo "S20P required package check passed (adguardhome-lite + full plugins, no turboacc/bridger)."
 fi
 
 if [[ $Build_Mod == "debug" ]]; then

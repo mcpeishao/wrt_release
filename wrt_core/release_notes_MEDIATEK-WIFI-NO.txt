@@ -1,0 +1,8 @@
+S20P 开源 mt76 全插件固件（单独编译、单独 Release，与 N1/ZM 分开）
+中继修复：去掉 TurboACC 和 bridger/WED，硬件/软件 flow offload 默认关闭。上一版 26.12.30_16.55.30（run47）中继假连上、ping 网关超时；本版回到 run41 能中继的底子，只保留 nft flow-offload 模块（默认关，有线用时手动开，中继时别开）。
+AdGuard Home：lite 面板（Ozero-top/luci-app-adguardhome-lite），核心 v0.107.80 预装，默认不运行，需手动在 LuCI 启用
+AdGuard 面板默认端口：8808（admin/admin123，首次登录改密码）
+AdGuard DNS 端口：8053（upstream 模式，启用后生效）
+MosDNS / SmartDNS：已包含，默认关闭；DNS 三套只开一套
+全插件：iStore（quickstart/store）、PassWall、OpenClash、MosDNS、frpc/frps、DDNS、OAF、家长控制/防沉迷、Argon 主题等
+默认地址 192.168.1.1，WiFi 密码 12345678，刷后改掉；先备份，不保留配置刷 sysupgrade
