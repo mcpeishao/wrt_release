@@ -1,0 +1,29 @@
+#!/bin/sh
+# S20P closed-source mt_wifi high-power defaults (2026-12-31):
+# - TX power set to 30 dBm on every radio (config maximum; actual output
+#   is still capped by factory calibration / SKU data).
+# - AdGuardHome lite installed but NOT running by default; user enables it
+#   manually in LuCI. Panel 8808, DNS 8053 (upstream mode), core v0.107.80.
+# - MosDNS / SmartDNS installed but off by default. DNS stacks: open one only.
+for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"); do
+    uci set wireless.$dev.txpower='30'
+done
+uci commit wireless
+if uci -q get adguardhome_lite.main >/dev/null; then
+    uci set adguardhome_lite.main.enabled='0'
+    uci set adguardhome_lite.main.webport='8808'
+    uci set adguardhome_lite.main.dns_mode='upstream'
+    uci set adguardhome_lite.main.binpath='/usr/bin/AdGuardHome/AdGuardHome'
+    uci set adguardhome_lite.main.core_version='v0.107.80'
+    uci commit adguardhome_lite
+fi
+[ -x /etc/init.d/adguardhome_lite ] && /etc/init.d/adguardhome_lite stop >/dev/null 2>&1
+if uci -q get mosdns.config >/dev/null; then
+    uci set mosdns.config.enabled='0'
+    uci commit mosdns
+fi
+if uci -q get smartdns.@smartdns[0] >/dev/null; then
+    uci set smartdns.@smartdns[0].enabled='0'
+    uci commit smartdns
+fi
+exit 0

@@ -595,7 +595,7 @@ fi
 
 ADGUARD_LITE=0
 TURBOACC_PACKAGES=0
-if [[ $Dev == "n1_immwrt" || $Dev == "zcube1max_immwrt" || $Dev == "MEDIATEK-WIFI-NO" ]]; then
+if [[ $Dev == "n1_immwrt" || $Dev == "zcube1max_immwrt" || $Dev == "MEDIATEK-WIFI-NO" || $Dev == "S20P-WIFI-YES" ]]; then
     # User standing rule: AdGuardHome = lite panel + core v0.107.80.
     ADGUARD_LITE=1
 fi
@@ -692,6 +692,20 @@ if [[ $Dev == "MEDIATEK-WIFI-NO" ]]; then
         exit 1
     fi
     echo "S20P required package check passed (adguardhome-lite + full plugins, no turboacc/bridger)."
+fi
+
+if [[ $Dev == "S20P-WIFI-YES" ]]; then
+    for sym in luci-app-adguardhome-lite luci-app-quickstart luci-app-store luci-theme-argon luci-app-passwall luci-app-openclash luci-app-mosdns mosdns luci-app-smartdns luci-app-frpc luci-app-frps luci-app-ddns-go luci-app-oaf luci-app-parentcontrol luci-app-timecontrol luci-app-accesscontrol-plus kmod-mt_wifi kmod-mediatek_hnat kmod-warp luci-app-mtwifi-cfg luci-app-turboacc-mtk; do
+        if ! grep -qxF "CONFIG_PACKAGE_${sym}=y" .config; then
+            echo "Error: required S20P closed-source package dropped by defconfig: $sym" >&2
+            exit 1
+        fi
+    done
+    if grep -qxF "CONFIG_PACKAGE_luci-app-adguardhome=y" .config; then
+        echo "Error: legacy luci-app-adguardhome must not be in S20P image (conflicts with lite)" >&2
+        exit 1
+    fi
+    echo "S20P closed-source check passed (mt_wifi + HNAT/WED + adguardhome-lite + full plugins)."
 fi
 
 if [[ $Build_Mod == "debug" ]]; then
