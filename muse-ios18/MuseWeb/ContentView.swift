@@ -5,16 +5,44 @@ struct ContentView: View {
     @StateObject private var model = WebViewModel()
     var body: some View {
         VStack(spacing: 0) {
-            WebView(model: model)
-                .ignoresSafeArea(.container, edges: .bottom)
+            ZStack {
+                WebView(model: model)
+                if let message = model.loadError {
+                    VStack(spacing: 16) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(.largeTitle)
+                            .foregroundColor(.orange)
+                        Text("页面加载失败")
+                            .font(.headline)
+                            .foregroundColor(.black)
+                        Text(message)
+                            .font(.footnote)
+                            .foregroundColor(.gray)
+                            .multilineTextAlignment(.center)
+                        Button("重新加载") { model.retry() }
+                            .buttonStyle(.borderedProminent)
+                    }
+                    .padding(24)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.white)
+                } else if model.isLoading {
+                    VStack(spacing: 12) {
+                        ProgressView()
+                        Text("正在加载…")
+                            .font(.footnote)
+                            .foregroundColor(.gray)
+                    }
+                }
+            }
+            .ignoresSafeArea(.container, edges: .bottom)
             HStack(spacing: 28) {
                 Button { model.webView.goBack() } label: { Image(systemName: "chevron.left") }
                     .disabled(!model.canGoBack)
                 Button { model.webView.goForward() } label: { Image(systemName: "chevron.right") }
                     .disabled(!model.canGoForward)
-                Button { model.webView.reload() } label: { Image(systemName: "arrow.clockwise") }
+                Button { model.retry() } label: { Image(systemName: "arrow.clockwise") }
                 Spacer()
-                Button { model.loadHome() } label: { Image(systemName: "house") }
+                Button { model.loadHome(force: true) } label: { Image(systemName: "house") }
             }
             .font(.title3)
             .padding(.horizontal, 20).padding(.vertical, 10)
@@ -27,89 +55,140 @@ struct ContentView: View {
 final class WebViewModel: NSObject, ObservableObject {
     @Published var canGoBack = false
     @Published var canGoForward = false
+    @Published var isLoading = false
+    @Published var loadError: String?
     let webView: WKWebView
+    private var lastFailedURL: URL?
+    private static let homeURL = URL(string: "https://muse.ai")!
+    // 登录跳转域名：这些域名的所有导航（含重定向、表单提交、弹窗）都留在 App 内放行
+    private static let allowedDomains = [
+        "muse.ai", "meta.ai", "meta.com", "facebook.com",
+        "instagram.com", "threads.net", "whatsapp.com"
+    ]
+
     override init() {
         let config = WKWebViewConfiguration()
-        // 登录 Cookie 持久化：用默认数据存储，杀 App 后登录态保留
+        // DOM 存储 / Cookie / localStorage 持久化：默认数据存储，杀 App 后登录态保留
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
+        // 开启 JavaScript（含页面脚本与自动开窗，如登录弹窗）
         config.defaultWebpagePreferences.allowsContentJavaScript = true
+        config.preferences.javaScriptEnabled = true
+        config.preferences.javaScriptCanOpenWindowsAutomatically = true
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        webView.allowsBackForwardNavigationGestures = true   // 边缘滑动返回
+        webView.allowsBackForwardNavigationGestures = true
         webView.scrollView.alwaysBounceVertical = true
         let refresh = UIRefreshControl()
         refresh.addTarget(self, action: #selector(pullRefresh(_:)), for: .valueChanged)
         webView.scrollView.refreshControl = refresh
-        // 伪装成 Safari，避免网页端把 WKWebView 当未知浏览器拦截（不绕过官方 App 的系统版本拦截）
+        // 设置 Safari UA，避免网页端把 WKWebView 当未知浏览器拦截导致白屏
         webView.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
     }
-    func loadHome() {
-        if webView.url == nil {
-            webView.load(URLRequest(url: URL(string: "https://muse.ai")!))
+
+    func loadHome(force: Bool = false) {
+        if force || webView.url == nil {
+            loadError = nil
+            isLoading = true
+            webView.load(URLRequest(url: Self.homeURL))
         }
     }
-    @objc private func pullRefresh(_ sender: UIRefreshControl) {
-        webView.reload(); sender.endRefreshing()
+
+    func retry() {
+        loadError = nil
+        isLoading = true
+        if let url = lastFailedURL {
+            webView.load(URLRequest(url: url))
+        } else if webView.url != nil {
+            webView.reload()
+        } else {
+            webView.load(URLRequest(url: Self.homeURL))
+        }
     }
+
+    @objc private func pullRefresh(_ sender: UIRefreshControl) {
+        retry()
+        sender.endRefreshing()
+    }
+
     private func syncNav() { canGoBack = webView.canGoBack; canGoForward = webView.canGoForward }
+
+    private func handleFailure(_ error: Error) {
+        let nsError = error as NSError
+        // -999 是导航被新请求取消（如重定向），不是真失败，不报错
+        if nsError.code == NSURLErrorCancelled { return }
+        isLoading = false
+        if let failing = nsError.userInfo[NSURLErrorFailingURLErrorKey] as? URL {
+            lastFailedURL = failing
+        }
+        let urlText = lastFailedURL?.absoluteString ?? webView.url?.absoluteString ?? Self.homeURL.absoluteString
+        loadError = "\(nsError.localizedDescription)\n\(urlText)\n(\(nsError.domain) \(nsError.code))\n请检查网络后点重新加载。"
+        syncNav()
+    }
 }
 
 extension WebViewModel: WKNavigationDelegate {
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { syncNav() }
-    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { syncNav() }
-    // 外链（非 muse.ai / 登录域名）交给系统浏览器，避免套壳里跳不出去
-    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
-                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        if let url = navigationAction.request.url,
-           navigationAction.navigationType == .linkActivated,
-           let host = url.host,
-           !host.hasSuffix("muse.ai"), !host.hasSuffix("meta.ai"),
-           !host.hasSuffix("facebook.com"), !host.hasSuffix("instagram.com") {
-            UIApplication.shared.open(url); decisionHandler(.cancel); return
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        isLoading = true
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        isLoading = false
+        loadError = nil
+        lastFailedURL = nil
+        syncNav()
+    }
+
+    // 加载失败时显示错误文字（ContentView 覆盖层），不再白屏
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        handleFailure(error)
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        handleFailure(error)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        isLoading = false
+        lastFailedURL = webView.url
+        loadError = "网页进程已终止，请点重新加载。"
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = navigationAction.request.url else { decisionHandler(.allow); return }
+        let scheme = url.scheme?.lowercased() ?? ""
+        if scheme == "about" || scheme == "data" || scheme == "blob" {
+            decisionHandler(.allow); return
+        }
+        if scheme != "http" && scheme != "https" {
+            if UIApplication.shared.canOpenURL(url) { UIApplication.shared.open(url) }
+            decisionHandler(.cancel); return
+        }
+        let host = (url.host ?? "").lowercased()
+        let isAllowedDomain = Self.allowedDomains.contains { host == $0 || host.hasSuffix("." + $0) }
+        if isAllowedDomain {
+            // 登录域名跳转/重定向/表单提交一律放行并留在 App 内
+            decisionHandler(.allow); return
+        }
+        if navigationAction.navigationType == .linkActivated {
+            // 站外链接交给系统浏览器，避免套壳里迷路
+            UIApplication.shared.open(url)
+            decisionHandler(.cancel); return
         }
         decisionHandler(.allow)
-    }
-    // 下载（iOS 15+）：转系统处理
-    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction,
-                 didBecome download: WKDownload) { download.delegate = self }
-    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse,
-                 didBecome download: WKDownload) { download.delegate = self }
-}
-
-extension WebViewModel: WKDownloadDelegate {
-    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse,
-                  suggestedFilename: String,
-                  completionHandler: @escaping (URL?) -> Void) {
-        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        completionHandler(dir.appendingPathComponent(suggestedFilename))
     }
 }
 
 extension WebViewModel: WKUIDelegate {
-    // 文件上传 <input type=file>：WKWebView 系统自带选择器，此处只需处理弹窗与新窗口
-    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
-                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = navigationAction.request.url { webView.load(URLRequest(url: url)) }
+    // 登录弹窗（window.open / target=_blank）在当前 WebView 打开，避免无响应白屏
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
+            webView.load(URLRequest(url: url))
+        }
         return nil
-    }
-    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
-                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
-        presentAlert(message); completionHandler()
-    }
-    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
-                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
-        presentAlert(message); completionHandler(true)
-    }
-    private func presentAlert(_ message: String) {
-        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-              let root = scene.windows.first?.rootViewController else { return }
-        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "好", style: .default))
-        root.present(alert, animated: true)
     }
 }
 
