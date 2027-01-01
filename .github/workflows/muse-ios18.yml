@@ -10,12 +10,26 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build unsigned
         run: |
+          set -euo pipefail
           python3 muse-ios18/make_icon.py
-          xcodebuild -project muse-ios18/MuseWeb.xcodeproj -scheme MuseWeb -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO IPHONEOS_DEPLOYMENT_TARGET=18.0 build
+          xcodebuild -project muse-ios18/MuseWeb.xcodeproj -scheme MuseWeb -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           APP=$(find build -name 'MuseWeb.app' -type d | head -1)
-          echo "APP=$APP"; ls "$APP"
+          test -n "$APP"
+          echo "APP=$APP"; ls -la "$APP"
+          plutil -p "$APP/Info.plist"
+          for k in CFBundleExecutable CFBundleIdentifier CFBundleName CFBundlePackageType CFBundleShortVersionString CFBundleVersion MinimumOSVersion CFBundleSupportedPlatforms UIDeviceFamily CFBundleIcons; do
+            echo -n "$k = "; /usr/libexec/PlistBuddy -c "Print :$k" "$APP/Info.plist" | head -1
+          done
+          EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          test -x "$APP/$EXEC"
+          file "$APP/$EXEC"; lipo -info "$APP/$EXEC"
+          test -f "$APP/Assets.car"
+          ls "$APP"/AppIcon*.png
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --verbose=2 "$APP"
           mkdir -p Payload && cp -R "$APP" Payload/
-          zip -r Muse-iOS18-unsigned.ipa Payload
+          zip -ry Muse-iOS18-unsigned.ipa Payload
+          unzip -l Muse-iOS18-unsigned.ipa
           ls -lh Muse-iOS18-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
@@ -27,7 +41,7 @@ jobs:
           tag_name: muse-ios18-${{ github.run_number }}
           name: Muse iOS18 unsigned IPA #${{ github.run_number }}
           body: |
-            Muse WKWebView 套壳，未签名 IPA，deployment iOS 18.0。
-            自签：AltStore/SideStore/爱思助手导入，免费证书7天续签。
-            不是官方App，网页版 muse.ai，能否登录以实测为准。
+            Muse WKWebView 套壳, 未签名 IPA, deployment iOS 18.0。
+            自签: AltStore/SideStore/爱思助手导入, 免费证书7天续签。
+            不是官方App, 网页版 muse.ai, 能否登录以实测为准。
           files: Muse-iOS18-unsigned.ipa
