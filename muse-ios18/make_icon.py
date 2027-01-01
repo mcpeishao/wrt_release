@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Generate a placeholder 1024x1024 AppIcon PNG (solid colour).
+"""Generate a placeholder 1024x1024 AppIcon PNG (solid colour, RGB no alpha).
 
-Replaces the inline `python3 -c "...def..."` in the IPA workflow, which
-was a SyntaxError (compound statement after semicolon) and failed run5.
+App icons must not contain an alpha channel; the previous RGBA (colour
+type 6) PNG is rejected / dropped by actool, leaving the .app with no icon.
 """
+
 import struct
 import sys
 import zlib
@@ -24,10 +25,10 @@ def chunk(tag, data):
 
 def main():
     w = h = 1024
-    raw = b"".join(b"\x00" + bytes([30, 100, 200, 255]) * w for _ in range(h))
+    raw = b"".join(b"\x00" + bytes([30, 100, 200]) * w for _ in range(h))
     png = (
         b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
         + chunk(b"IDAT", zlib.compress(raw))
         + chunk(b"IEND", b"")
     )
